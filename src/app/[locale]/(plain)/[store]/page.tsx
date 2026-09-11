@@ -19,7 +19,8 @@ export default function LandingPage() {
     if (os === 'other') {
       router.push(`/${locale}/${currentStore}/viewer`);
     } else {
-      router.push(`/${locale}/${currentStore}/8thWallAR`);
+      // router.push(`/${locale}/${currentStore}/8thWallAR`);
+      router.push(`/${locale}/${currentStore}/viewer`);
     }
     setLoading(false);
   }
