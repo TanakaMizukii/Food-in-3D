@@ -98,6 +98,7 @@ export default function ThreeMain({ setChangeModel, onCameraReady, onGuideDismis
 
         const detach = attachResizeHandlers(threeContext, containerRef.current);
 
+        let frameId: number;
         function animate() {
             if (threeContext.arToolkitSource.ready) {
                 threeContext.arToolkitContext.update(threeContext.arToolkitSource.domElement);
@@ -105,16 +106,17 @@ export default function ThreeMain({ setChangeModel, onCameraReady, onGuideDismis
             threeContext.smoothedControls.update(threeContext.markerRoot);
             threeContext.renderer.render(threeContext.scene, threeContext.camera);
             threeContext.labelRenderer.render(threeContext.scene, threeContext.camera);
-            requestAnimationFrame(animate)
+            frameId = requestAnimationFrame(animate);
         }
         animate();
 
         return () => {
+            cancelAnimationFrame(frameId);
             threeContext.labelRenderer.domElement.removeEventListener('click', clickHandler);
             detach();
             threeContext.dispose();
         };
-    }, [onCameraReady, onGuideDismiss, storeInfo]);
+    }, [onCameraReady, onGuideDismiss, onInitialModelLoaded, storeInfo]);
 
     const handleExit = () => {
         const modelParam = currentModelId !== undefined ? `?model=${currentModelId}` : '';

@@ -1,21 +1,23 @@
 'use client';
 import styled from "styled-components";
 import { useState } from "react";
-import { useRouter, usePathname } from "next/navigation";
-import { getMobileOS } from "@/lib/detectOS";
+import { useRouter } from "@/i18n/navigation";
+import { useStoreRoute } from "@/lib/useStoreRoute";
+import { useMobileOS } from "@/lib/useMobileOS";
 import { checkImmersiveARSupport } from "@/lib/checkWebXR";
 import { useTranslations } from 'next-intl';
 import { BiCommentDetail } from "react-icons/bi";
 
 type PrimaryFabProps = {
     onOpenDetail: () => void;
-    peekHeight?: number;
     currentModelId?: number;
 };
 
-export default function PrimaryFab({ onOpenDetail, peekHeight = 0, currentModelId }: PrimaryFabProps) {
+export default function PrimaryFab({ onOpenDetail, currentModelId }: PrimaryFabProps) {
     const router = useRouter();
-    const pathname = usePathname();
+    const { store } = useStoreRoute();
+    const os = useMobileOS();
+    const showAR = os === 'android' || os === 'ios';
     const [isExpanded, setIsExpanded] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [arPulsing, setArPulsing] = useState(true);
@@ -24,23 +26,9 @@ export default function PrimaryFab({ onOpenDetail, peekHeight = 0, currentModelI
 
     const handleARStart = async () => {
         setIsLoading(true);
-        const os = getMobileOS();
         const xr = await checkImmersiveARSupport();
-
-        // 末尾 / を消してから親を計算
-        const current = pathname.replace(/\/$/, "");
-        const parent = current.split("/").slice(0, -1).join("/") || "/";
-
-        // ★ "/" のときだけ空にして、 "//xxx" を防ぐ
-        const base = parent === "/" ? "" : parent;
-
         const modelParam = currentModelId !== undefined ? `?model=${currentModelId}` : '';
-        if (os === "android" || os === "ios") {
-            router.push(xr === "supported" ? `${base}/arView${modelParam}` : `${base}/8thWallAR${modelParam}`);
-        } else {
-            router.push(`${base}/viewer`);
-            alert(t('desktopAlert'));
-        }
+        router.push(`/${store}/${xr === "supported" ? "arView" : "8thWallAR"}${modelParam}`);
 
         setIsLoading(false);
     }
@@ -56,21 +44,21 @@ export default function PrimaryFab({ onOpenDetail, peekHeight = 0, currentModelI
     }
 
     return(
-        <MyFabContainer style={{ bottom: `calc(${peekHeight}px + 40px)` }}>
+        <MyFabContainer $showAR={showAR}>
             {/* Expanded content - 上に展開 */}
-            <div className={`expanded-content ${isExpanded ? 'visible' : ''}`}>
+            {showAR && isExpanded && <div className="expanded-content visible">
                 <h6 className="explanation-title">{t('title')}</h6>
                 <p className="explanation-text">{t('description')}</p>
                 <button className="ar-start-button" onClick={handleARStart} disabled={isLoading}>
                     {isLoading ? t('checking') : t('startButton')}
                 </button>
-            </div>
+            </div>}
 
             {/* ボタン行: AR FAB + 虫眼鏡 */}
             <div className="fab-row">
-                <button className={`primary-fab${arPulsing ? ' pulsing' : ''}`} onClick={toggleExpand}>
+                {showAR && <button className={`primary-fab${arPulsing ? ' pulsing' : ''}`} onClick={toggleExpand} aria-expanded={isExpanded} aria-label={t('title')}>
                     {isExpanded ? '×' : 'AR'}
-                </button>
+                </button>}
                 <button className={`detail-fab${detailPulsing ? ' pulsing' : ''}`} onClick={handleOpenDetail}>
                     <BiCommentDetail  />
                 </button>
@@ -79,11 +67,11 @@ export default function PrimaryFab({ onOpenDetail, peekHeight = 0, currentModelI
     )
 };
 
-const MyFabContainer = styled.div`
+const MyFabContainer = styled.div<{ $showAR: boolean }>`
     position: absolute;
     left: 50%;
-    bottom: 120px;
-    transform: translateX(-32px); /* AR ボタン(64px)の中心を画面 50% に合わせる */
+    bottom: calc(var(--sheet-peek-height) + 40px);
+    transform: translateX(${({ $showAR }) => $showAR ? '-32px' : '-50%'});
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -92,7 +80,7 @@ const MyFabContainer = styled.div`
     pointer-events: none;
 
     @media (min-width: 1268px) {
-        display: none;
+        display: ${({ $showAR }) => $showAR ? 'flex' : 'none'};
     }
 
     /* ボタン行 */

@@ -27,17 +27,22 @@ function ARjsPageInner() {
     // 本質的な根本原因は未解決
     const [isReady, setIsReady] = useState(false);
     useEffect(() => {
-        const alreadyReloaded = sessionStorage.getItem(ARJS_RELOAD_KEY);
-        if (!alreadyReloaded) {
-            sessionStorage.setItem(ARJS_RELOAD_KEY, 'true');
-            window.location.reload();
-            return;
+        let reloadRecorded = false;
+        try {
+            reloadRecorded = sessionStorage.getItem(ARJS_RELOAD_KEY) === 'true';
+            if (!reloadRecorded) {
+                sessionStorage.setItem(ARJS_RELOAD_KEY, 'true');
+                window.location.reload();
+                return;
+            }
+        } catch {
+            // Storage can be unavailable in an embedded browser.
         }
-        // 再読み込み完了時コンテンツ表示
-        setIsReady(true);
-        // ページ離脱時にクリア
+        // Start AR after the browser has laid out the page.
+        const frame = requestAnimationFrame(() => setIsReady(true));
         return () => {
-            sessionStorage.removeItem(ARJS_RELOAD_KEY);
+            cancelAnimationFrame(frame);
+            if (reloadRecorded) sessionStorage.removeItem(ARJS_RELOAD_KEY);
         };
     }, []);
 

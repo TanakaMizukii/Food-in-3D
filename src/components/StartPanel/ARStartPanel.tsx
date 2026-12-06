@@ -3,6 +3,9 @@
 import styled from "styled-components";
 import { getThumbSrc } from "@/lib/thumbSrc";
 import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
+import { Link } from '@/i18n/navigation';
+import { useMobileOS } from '@/lib/useMobileOS';
 
 type StartPanelProps = {
     onUpdate: () => void;
@@ -12,6 +15,8 @@ type StartPanelProps = {
 
 export default function ARStartPanel({ onUpdate, loading, store }: StartPanelProps) {
     const t = useTranslations('webXR');
+    const os = useMobileOS();
+    const model = useSearchParams().get('model');
 
     const handleClick = () => {
         onUpdate();
@@ -24,10 +29,17 @@ export default function ARStartPanel({ onUpdate, loading, store }: StartPanelPro
         <MyStart>
             <div id="start-overlay" className={'startOverlay'}>
                 <img src={thumbSrc("logo")} alt="メインイメージ" id="start-image" className={"startImage"} />
-                <div id="status-text" className={'startText'}>{t('startTitle')}</div>
+                {os === 'other' && (
+                    <Link href={{ pathname: `/${store}/viewer`, query: model ? { model } : {} }} className="backButton">
+                        {t('backToViewer')}
+                    </Link>
+                )}
+                {(os === 'android' || os === 'ios') && <>
+                    <div id="status-text" className="startText">{t('startTitle')}</div>
                     <button id="start-button" className={'startButton'} onClick={handleClick} disabled={loading}>
                         {loading ? t('checking') : t('startAR')}
                     </button>
+                </>}
                 <div id="loading-spinner" className={'loadingSpinner'} style={{ display: loading ? 'block' : 'none' }} />
             </div>
         </MyStart>

@@ -68,7 +68,7 @@ export default function ThreeMain({ setChangeModel, onLoadingChange, onLoadingPr
         const nowModel = await loadModel(modelWithSettings, activeCtx, null, onLoadingProgress);
 
         // 古い呼び出し結果は破棄（この間に新しいchangeModelが呼ばれた場合）
-        if (gen !== loadGenRef.current) {
+        if (gen !== loadGenRef.current || ctxRef.current !== activeCtx) {
             if (nowModel) {
                 activeCtx.scene.remove(nowModel);
                 disposeModel(nowModel);
@@ -204,7 +204,6 @@ export default function ThreeMain({ setChangeModel, onLoadingChange, onLoadingPr
 
         return () => {
             cancelled = true;
-            loadGenRef.current++;
             nowModelRef.current = null;
             ctxRef.current = null;
             if (threeContext) {

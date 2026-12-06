@@ -9,7 +9,7 @@ import TopAppBar from '@/components/Viewer/TopAppBar';
 import CategoryCarousel from '@/components/Viewer/CategoryCarousel';
 import NavArrows from '@/components/Viewer/NavArrows';
 import SpecificPanels from '@/components/Viewer/SpecificPanels';
-import BottomSheet from '@/components/Viewer/BottomSheet';
+import BottomSheet, { type SheetSize } from '@/components/Viewer/BottomSheet';
 import PrimaryFab from '@/components/Viewer/PrimaryFab';
 import LoadingPanel from '@/components/Common/LoadingPanel';
 
@@ -17,7 +17,7 @@ import type { ProductModel } from '@/data/types';
 import SideSlidePanel from '@/components/Viewer/SideSlidePanel';
 import ThreeMain from '@/features/3DViewer/ThreeMain';
 import { useStoreRoute } from '@/lib/useStoreRoute';
-import { getLocalizedStoreMenu, getLocalizedStoreInfo, getStoreMenu } from '@/data/storeMenus';
+import { getLocalizedStoreMenu, getLocalizedStoreInfo } from '@/data/storeMenus';
 import { findStoreBySlug } from '@/data/storeInfo';
 
 type ModelInfo = { modelName?: string; modelPath?: string; modelDetail?: string; modelPrice?: string; };
@@ -25,14 +25,14 @@ type ChangeModelFn = (info: ModelInfo) => Promise<void>;
 
 function ViewerPageInner() {
     const { store: nowStore, locale } = useStoreRoute();
-    const storeMenu = getLocalizedStoreMenu(nowStore, locale);
+    const storeMenu = useMemo(() => getLocalizedStoreMenu(nowStore, locale), [nowStore, locale]);
     const storeInfo = findStoreBySlug(nowStore);
-    const baseLocalizedStoreInfo = getLocalizedStoreInfo(storeInfo, storeMenu, locale);
     const menuDisplayMode = storeInfo?.menuDisplayMode ?? 'standard';
     const searchParams = useSearchParams();
     const modelIdParam = searchParams.get('model');
 
-    const localizedStoreInfo = useMemo((): typeof baseLocalizedStoreInfo => {
+    const localizedStoreInfo = useMemo(() => {
+        const baseLocalizedStoreInfo = getLocalizedStoreInfo(storeInfo, storeMenu, locale);
         if (!modelIdParam || !baseLocalizedStoreInfo?.firstEnvironment) return baseLocalizedStoreInfo;
         const id = Number(modelIdParam);
         const product = storeMenu.productModels.find(p => p.id === id);
@@ -49,25 +49,12 @@ function ViewerPageInner() {
                 }
             }
         };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [modelIdParam]);
+    }, [modelIdParam, storeInfo, storeMenu, locale]);
 
-    // Find initial index based on URL ?model param, or storeInfo's default model (日本語のベースメニューでマッチ)
-    const getInitialIndex = () => {
-        if (modelIdParam) {
-            const id = Number(modelIdParam);
-            const baseMenu = getStoreMenu(nowStore);
-            const idx = baseMenu.productModels.findIndex(p => p.id === id);
-            if (idx >= 0) return idx;
-        }
-        if (!storeInfo?.firstEnvironment?.defaultModel) return 0;
-        const defaultModelName = storeInfo.firstEnvironment.defaultModel.name;
-        const baseMenu = getStoreMenu(nowStore);
-        const index = baseMenu.productModels.findIndex(p => p.name === defaultModelName);
-        return index >= 0 ? index : 0;
-    };
-
-    const [currentIndex, setCurrentIndex] = useState(getInitialIndex());
+    const [currentIndex, setCurrentIndex] = useState(() => {
+        const initialPath = localizedStoreInfo?.firstEnvironment?.defaultModel.path;
+        return Math.max(0, storeMenu.productModels.findIndex(product => product.model === initialPath));
+    });
     const [currentCategory, setCurrentCategory] = useState(storeMenu.categories[0]?.id ?? 1);
     const [loading, setLoading] = useState(true);
     const [loadingProgress, setLoadingProgress] = useState<number | undefined>(undefined);
@@ -76,8 +63,7 @@ function ViewerPageInner() {
         setLoading(loading);
     }, []);
     const [menuOpen, setMenuOpen] = useState(false);
-    const [sheetExpanded, setSheetExpanded] = useState(false);
-    const [peekHeight, setPeekHeight] = useState(0);
+    const [sheetSize, setSheetSize] = useState<SheetSize>('peek');
 
     const currentProduct: ProductModel = storeMenu.productModels[currentIndex]
 
@@ -117,10 +103,10 @@ function ViewerPageInner() {
                 <BottomLayer>
                     <SideSlidePanel menuOpen={menuOpen} setMenuOpen={setMenuOpen} productModels={storeMenu.productModels} jaCategories={storeMenu.jaProductCategory} translatedCategories={storeMenu.productCategory} menuDisplayMode={menuDisplayMode}/>
                     <NavArrows currentIndex={currentIndex} setCurrentIndex={setCurrentIndex} productModels={storeMenu.productModels} currentCategory={currentCategory} categories={storeMenu.categories} productCategory={storeMenu.jaProductCategory}/>
-                    <BottomSheet currentProduct={currentProduct} sheetExpanded={sheetExpanded} setSheetExpanded={setSheetExpanded} onPeekHeightChange={setPeekHeight}/>
+                    <BottomSheet currentProduct={currentProduct} size={sheetSize} setSize={setSheetSize}/>
                 </BottomLayer>
                 {/* BottomLayerの{ pointer-events: auto } に上書きされないようRoot直下に配置。*/}
-                <PrimaryFab onOpenDetail={() => setSheetExpanded(true)} peekHeight={peekHeight} currentModelId={currentProduct?.id} />
+                <PrimaryFab onOpenDetail={() => setSheetSize('expanded')} currentModelId={currentProduct?.id} />
             </Root>
         </ModelChangeContext.Provider>
         </>
@@ -136,6 +122,14 @@ export default function ViewerPage() {
 }
 
 const Root = styled.div`
+    /* 海州の1行タイトル、ハンドル、余白を合わせたプレビュー高。 */
+    --sheet-title-size: 1.25rem;
+    --sheet-title-line: 1.5rem;
+    --sheet-peek-height: calc(46px + var(--sheet-title-line) + env(safe-area-inset-bottom, 0px));
+    @media (min-width: 768px) {
+        --sheet-title-size: 1.5rem;
+        --sheet-title-line: 1.8rem;
+    }
     position: relative;
     width: 100%;
     height: 100dvh;

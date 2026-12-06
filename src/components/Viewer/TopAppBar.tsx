@@ -1,6 +1,7 @@
 'use client';
 import styled from "styled-components";
-import { useRouter } from "next/navigation";
+import { Link } from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
 import { HiOutlineArrowLeft, HiOutlineMenu } from "react-icons/hi";
 import LanguageSelector from "@/components/Common/LanguageSelector";
 
@@ -11,13 +12,15 @@ type TopAppBarProps = {
 };
 
 export default function TopAppBar({ menuOpen, setMenuOpen, storeName }: TopAppBarProps) {
-    const router = useRouter();
+    const t = useTranslations('startPanel');
 
     return(
         <MyTopBar>
             {/* Top App Bar */}
             <div className="top-app-bar">
-                <button onClick={() => router.back()}><HiOutlineArrowLeft /></button>
+                <Link href={{ pathname: '/', hash: 'store-map' }} className="map-back" aria-label={t('backToMap')} title={t('backToMap')}>
+                    <HiOutlineArrowLeft aria-hidden="true" />
+                </Link>
                 <h1>{storeName ?? '商品 3Dビュワー'}</h1>
                 <div className="top-app-bar-right">
                     <LanguageSelector />
@@ -44,7 +47,7 @@ const MyTopBar = styled.div`
         z-index: 30; /* Ensure it's above the side menu */
     }
 
-    .top-app-bar button {
+    .top-app-bar button, .map-back {
         background: none;
         border: none;
         color: rgba(255,255,255,0.92);
@@ -65,7 +68,7 @@ const MyTopBar = styled.div`
         }
     }
 
-    .top-app-bar button:active {
+    .top-app-bar button:active, .map-back:active {
         background: rgba(255,255,255,0.1);
     }
 

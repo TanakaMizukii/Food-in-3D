@@ -107,7 +107,6 @@ export default function ThreeMain({
 
     useEffect(() => {
         if (!canvasRef.current) return;
-        const canvas = canvasRef.current;
         let mounted = true;
 
         // XR8.run() が document.head に挿入する <style> タグを追跡するため、起動前にスナップショットを取る

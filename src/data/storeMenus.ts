@@ -48,12 +48,8 @@ export function getLocalizedStoreInfo(storeInfo: StoreInfo | null, storeMenu: St
     const defaultModel = storeInfo.firstEnvironment?.defaultModel;
     if (!defaultModel) return storeInfo;
 
-    // 日本語のベースメニューで一致するproductを探しindexを特定
-    const baseMenu = getStoreMenu(storeInfo.use_name);
-    const baseIndex = baseMenu.productModels.findIndex(p => p.name === defaultModel.name);
-    if (baseIndex < 0) return storeInfo;
-
-    const localizedProduct = storeMenu.productModels[baseIndex];
+    const localizedProduct = storeMenu.productModels.find(product => product.model === defaultModel.path);
+    if (!localizedProduct) return storeInfo;
     return {
         ...storeInfo,
         firstEnvironment: {
