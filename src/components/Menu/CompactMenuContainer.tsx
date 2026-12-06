@@ -10,8 +10,9 @@ import { SelectedProductContext, type SelectedProductInfo } from "@/contexts/Sel
 import { ModelChangeContext } from "@/contexts/ModelChangeContext";
 import { useTranslations } from 'next-intl';
 
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useState } from "react";
 import { ToggleChangeContext } from "@/contexts/ToggleChangeContext";
+import { useMenuExpansion } from "./useMenuExpansion";
 
 // 型エイリアスの作成
 type CompactMenuContainerProps = {
@@ -25,8 +26,7 @@ type MyContainerProps = {
 };
 
 export default function CompactMenuContainer({ className, productCategory, jaCategories, productModels }: CompactMenuContainerProps) {
-    const [toggle, setToggle] = useState(false);
-    const [isDesktop, setIsDesktop] = useState(false);
+    const { toggle, setToggle, dismissGuide, menuRef } = useMenuExpansion('compact-menu-openGuide');
     // 選択された商品情報（nullの場合は初期状態＝ガイド表示）
     const [selectedProduct, setSelectedProduct] = useState<SelectedProductInfo | null>(null);
     const t = useTranslations('menu');
@@ -39,11 +39,6 @@ export default function CompactMenuContainer({ className, productCategory, jaCat
 
     const selectedProductConfig = {
         setSelectedProduct: (info: SelectedProductInfo) => setSelectedProduct(info)
-    };
-
-    const dismissGuide = () => {
-        const openPanel = document.getElementById('compact-menu-openGuide');
-        if (openPanel) { openPanel.style.display = 'none'; }
     };
 
     const t_update = () => {
@@ -87,30 +82,6 @@ export default function CompactMenuContainer({ className, productCategory, jaCat
         }
     };
 
-    // Detect desktop to control initial open and GuideHint visibility
-    useEffect(() => {
-        if (typeof window === 'undefined') return;
-        const desktopQuery = window.matchMedia('(min-width: 1024px)');
-
-        const applyMatches = () => {
-            setIsDesktop(desktopQuery.matches);
-        };
-        applyMatches();
-
-        const handleDesktop = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-        desktopQuery.addEventListener('change', handleDesktop);
-        return () => {
-            desktopQuery.removeEventListener('change', handleDesktop);
-        };
-    }, []);
-    // Open by default on desktop size
-    useEffect(() => {
-        if (isDesktop) {
-            setToggle(true);
-            dismissGuide();
-        }
-    }, [isDesktop]);
-
     // サイズボタンクリック時の処理
     const handleSizeButtonClick = (variant: typeof selectedProduct extends null ? never : NonNullable<typeof selectedProduct>['groupedProduct']['variants'][number]) => {
         if (typeof changeModel === 'function') {
@@ -131,7 +102,7 @@ export default function CompactMenuContainer({ className, productCategory, jaCat
     };
 
     return (
-        <div>
+        <div ref={menuRef}>
             <GuideHintOverride />
             {/* 初期状態（商品未選択）はガイドヒント、選択後はサイズボタンを表示（パネル展開中は非表示） */}
             {selectedProduct === null ? (

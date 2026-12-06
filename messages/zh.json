@@ -7,7 +7,11 @@
   "home": {
     "title": "食品3D展示",
     "description": "以3D形式展示餐厅菜单，带来更清晰的用餐体验。",
-    "selectStore": "点击选择您感兴趣的餐厅。"
+    "mapTitle": "餐厅地图",
+    "selectStore": "选择地图上的餐厅名称，即可查看该店菜单。",
+    "storeList": "餐厅列表",
+    "mapAttribution": "日本国土地理院",
+    "mapUnavailable": "地图底图暂时无法显示。您也可以从餐厅列表中选择。"
   },
   "tutorial": {
     "title": "查看器操作指南",
@@ -43,6 +47,8 @@
     "instruction": "将手机保持在眼睛高度\n上下左右移动\n扫描平面"
   },
   "startPanel": {
+    "viewerUnavailable": "此浏览器无法启动 3D 视图。请打开菜单查看菜品照片和详情。",
+    "backToMap": "返回地图",
     "message": "以3D形式展示商品\n减少点餐误解",
     "startButton": "开始3D展示",
     "loading": "准备3D空间中"

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useCallback } from "react";
 import { initThree, attachResizeHandlers, startARSession } from "@/features/WebXR/ThreeInit";
 import { loadModel, disposeModel } from "@/features/WebXR/ThreeLoad";
 import { handleClick } from "@/features/WebXR/ThreeClick";
@@ -27,16 +27,19 @@ type ThreeMainProps = {
 export default function ThreeMain({ setChangeModel, startAR, onSessionEnd, onSessionReset, storeInfo }: ThreeMainProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const [ctx, setCtx] = useState<ThreeContext | null>(null);
+    const contextRef = useRef<ThreeContext | null>(null);
     const [loadingProgress, setLoadingProgress] = useState<number | undefined>(undefined);
     const reticleShowTimeRef = useRef<DOMHighResTimeStamp | null>(null);
     const viewNumRef = useRef<number>(0);
     const reset = useRef(false);
+    const notifySessionEnd = useEffectEvent(onSessionEnd);
+    const notifySessionReset = useEffectEvent(onSessionReset);
 
     // 店舗のmodelDisplaySettingsを取得
     const storeDisplaySettings = storeInfo?.firstEnvironment?.modelDisplaySettings;
 
-    const changeModel = useCallback(async (modelInfo: { modelName?: string; modelPath?: string; modelDetail?: string; modelPrice?: string; displaySettings?: ModelDisplaySettings; }) => {
+    const changeModel = useCallback(async (modelInfo: ModelInfo) => {
+        const ctx = contextRef.current;
         if (!ctx) return;
         // displaySettingsが渡されていない場合は店舗のmodelDisplaySettingsを使用
         const modelWithSettings = {
@@ -47,70 +50,12 @@ export default function ThreeMain({ setChangeModel, startAR, onSessionEnd, onSes
         setLoadingProgress(0);
         await loadModel(modelWithSettings, ctx, setLoadingProgress);
         setLoadingProgress(undefined);
-    }, [ctx, storeDisplaySettings]);
+    }, [storeDisplaySettings]);
 
     useEffect(() => {
         setChangeModel(() => changeModel);
         return () => setChangeModel(() => async () => {});
     }, [changeModel, setChangeModel]);
-
-    useEffect(() => {
-        if (!startAR || !ctx) return;
-
-        // 既にセッションが存在する場合はスキップ
-        if (ctx.renderer.xr.getSession()) return;
-
-        (async () => {
-            try {
-                const session = await startARSession();
-                if (!session) return;
-
-                ctx.renderer.xr.setReferenceSpaceType('local');
-                await ctx.renderer.xr.setSession(session);
-
-                // Hit test source をセッション初期化直後に取得（アニメーションループ外で呼ぶことが重要）
-                if (typeof session.requestHitTestSource === 'function') {
-                    try {
-                        const viewerRefSpace = await session.requestReferenceSpace('viewer');
-                        const hitTestSource = await session.requestHitTestSource({ space: viewerRefSpace });
-                        if (hitTestSource) {
-                            ctx.hitTestSource = hitTestSource;
-                            session.addEventListener('end', () => {
-                                hitTestSource.cancel();
-                                ctx.hitTestSource = null;
-                                ctx.hitTestSourceRequested = false;
-                            }, { once: true });
-                        } else {
-                            console.warn('WebXR: hit-test source が作成できませんでした');
-                        }
-                    } catch (e) {
-                        console.error('WebXR: hit-test source の取得に失敗:', e);
-                    }
-                } else {
-                    console.warn('WebXR: requestHitTestSource が利用不可（hit-test 未付与の可能性）');
-                }
-                ctx.hitTestSourceRequested = true;
-
-                setCtx(prevCtx => prevCtx ? { ...prevCtx, currentSession: session } : prevCtx);
-
-                // セッション終了時の処理
-                session.addEventListener('end', () => {
-                    if (reset.current) {
-                        handleSessionResetCleanup(ctx, reticleShowTimeRef, viewNumRef);
-                        setCtx(prevCtx => prevCtx ? { ...prevCtx, currentSession: undefined } : prevCtx);
-                        onSessionReset();
-                    } else {
-                        handleSessionEndCleanup(ctx, reticleShowTimeRef, viewNumRef);
-                        setCtx(prevCtx => prevCtx ? { ...prevCtx, currentSession: undefined } : prevCtx);
-                        onSessionEnd();
-                    }
-                });
-            } catch (error) {
-                console.error("Failed to start AR session:", error);
-                alert(error);
-            }
-        })();
-    }, [startAR, ctx, onSessionEnd, onSessionReset]);
 
     useEffect(() => {
         // 初期化処理
@@ -127,7 +72,7 @@ export default function ThreeMain({ setChangeModel, startAR, onSessionEnd, onSes
             lightSettings: firstEnvironment?.lightSettings,
         };
         const threeContext = initThree(canvasElement, rendererOptions);
-        setCtx(threeContext);
+        contextRef.current = threeContext;
         const clickHandler = handleClick(threeContext);
         threeContext.labelRenderer.domElement.addEventListener('click', clickHandler);
 
@@ -162,6 +107,7 @@ export default function ThreeMain({ setChangeModel, startAR, onSessionEnd, onSes
         };
 
         return () => {
+            contextRef.current = null;
             threeContext.renderer.setAnimationLoop(null);
             threeContext.labelRenderer.domElement.removeEventListener('click', clickHandler);
             threeContext.labelRenderer.domElement.parentNode?.removeChild(threeContext.labelRenderer.domElement);
@@ -170,7 +116,76 @@ export default function ThreeMain({ setChangeModel, startAR, onSessionEnd, onSes
         };
     }, [storeInfo]);
 
+    useEffect(() => {
+        const ctx = contextRef.current;
+        if (!startAR || !ctx) return;
+        let active = true;
+
+        const onEnd = () => {
+            ctx.currentSession = undefined;
+            ctx.hitTestSource = null;
+            ctx.hitTestSourceRequested = false;
+            if (!active) return;
+            if (reset.current) {
+                handleSessionResetCleanup(ctx, reticleShowTimeRef, viewNumRef);
+                notifySessionReset();
+            } else {
+                handleSessionEndCleanup(ctx, reticleShowTimeRef, viewNumRef);
+                notifySessionEnd();
+            }
+        };
+
+        (async () => {
+            try {
+                const session = await startARSession();
+                if (!session) {
+                    if (active) notifySessionReset();
+                    return;
+                }
+                if (!active) {
+                    await session.end();
+                    return;
+                }
+                ctx.currentSession = session;
+                session.addEventListener('end', onEnd, { once: true });
+                ctx.renderer.xr.setReferenceSpaceType('local');
+                await ctx.renderer.xr.setSession(session);
+
+                if (active && ctx.currentSession === session && session.requestHitTestSource) {
+                    try {
+                        const viewer = await session.requestReferenceSpace('viewer');
+                        const source = await session.requestHitTestSource({ space: viewer });
+                        if (active && ctx.currentSession === session) {
+                            ctx.hitTestSource = source ?? null;
+                            ctx.hitTestSourceRequested = true;
+                        }
+                    } catch (err) {
+                        console.error('WebXR: hit-test source の取得に失敗:', err);
+                    }
+                }
+            } catch (error) {
+                if (active) {
+                    console.error("Failed to start AR session:", error);
+                    if (ctx.currentSession) {
+                        reset.current = true;
+                        await ctx.currentSession.end();
+                    } else {
+                        notifySessionReset();
+                    }
+                }
+            }
+        })();
+        return () => {
+            active = false;
+            if (ctx.currentSession) {
+                ctx.currentSession.removeEventListener('end', onEnd);
+                void ctx.currentSession.end().catch(console.error);
+            }
+        };
+    }, [startAR, storeInfo]);
+
     const handleExit = () => {
+        const ctx = contextRef.current;
         if (ctx && ctx.currentSession) {
             reset.current = false;
             ctx.currentSession.end();
@@ -178,28 +193,20 @@ export default function ThreeMain({ setChangeModel, startAR, onSessionEnd, onSes
     };
 
     const handleClear = () => {
+        const ctx = contextRef.current;
         if (!ctx) return;
         // 表示されているモデルだけ削除・メモリ解放
-        if (ctx.objectList) {
-            ctx.objectList.forEach((obj) => {
-                ctx.scene.remove(obj);
-                disposeModel(obj);
-            });
-            // objectListを空にする
-            ctx.objectList.length = 0;
-            const details = document.querySelectorAll('.detail');
-            details.forEach((detail) => {
-            if (detail) {
-                const parent = detail.parentNode;
-                parent?.removeChild(detail);
-            };
-            // TransformControlsも削除
-            ctx.transControls.detach();
-        })
-        };
+        ctx.objectList.forEach((obj) => {
+            ctx.scene.remove(obj);
+            disposeModel(obj);
+        });
+        ctx.objectList.length = 0;
+        document.querySelectorAll('.detail').forEach((detail) => detail.remove());
+        ctx.transControls.detach();
     };
 
     const handleReset = () => {
+        const ctx = contextRef.current;
         if (ctx && ctx.currentSession) {
             reset.current = true;
             ctx.currentSession.end();

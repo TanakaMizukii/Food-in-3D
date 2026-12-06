@@ -8,8 +8,9 @@ import { MyContent } from "./MenuContent";
 import type { ProductModelsProps } from "@/data/types";
 import { useTranslations } from 'next-intl';
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { ToggleChangeContext } from "@/contexts/ToggleChangeContext";
+import { useMenuExpansion } from "./useMenuExpansion";
 
 // 型エイリアスの作成
 type MenuContainerProps = {
@@ -23,18 +24,12 @@ type MyContainerProps = {
 }
 
 export default function MenuContainer({ className, productCategory, jaCategories, productModels } : MenuContainerProps) {
-    const [toggle, setToggle] = useState(false);
-    const [isDesktop, setIsDesktop] = useState(false);
+    const { toggle, setToggle, dismissGuide, menuRef } = useMenuExpansion('menu-openGuide');
     const t = useTranslations('menu');
 
     const toggleConfig = {
         toggleChange: () => setToggle(t => !t)
     }
-
-    const dismissGuide = () => {
-        const openPanel = document.getElementById('menu-openGuide')
-        if (openPanel) {openPanel.style.display = 'none'};
-    };
 
     const t_update = () => {
         setToggle(t => !t);
@@ -78,33 +73,8 @@ export default function MenuContainer({ className, productCategory, jaCategories
         };
     }
 
-    // Detect desktop and landscape to control initial open and GuideHint visibility
-    // Detect desktop to control initial open and GuideHint visibility
-    useEffect(() => {
-        if (typeof window === 'undefined') return;
-            const desktopQuery = window.matchMedia('(min-width: 1024px)');
-
-            const applyMatches = () => {
-                setIsDesktop(desktopQuery.matches);
-        };
-        applyMatches();
-
-        const handleDesktop = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-        desktopQuery.addEventListener('change', handleDesktop);
-        return () => {
-            desktopQuery.removeEventListener('change', handleDesktop);
-        };
-    }, []);
-    // Open by default on desktop size
-    useEffect(() => {
-        if (isDesktop) {
-            setToggle(true);
-            dismissGuide();
-        }
-    }, [isDesktop]);
-
     return(
-        <div >
+        <div ref={menuRef}>
             <GuideHintOverride />
             <GuideHint id="menu-openGuide" >
                 {t('openHint').split('\n').map((line, i) => (

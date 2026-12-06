@@ -76,7 +76,7 @@ export async function initThree(canvas: HTMLCanvasElement, opts: InitOptions = {
     // 簡易ライト
     const amLight = new THREE.AmbientLight(0xfffffff, ambientLightIntensity);
     const diLight = new THREE.DirectionalLight(0xffffff, directionalLightIntensity);
-    diLight.position.set( 1, 1, 1).normalize;
+    diLight.position.set(1, 1, 1).normalize();
     scene.add(diLight);
     scene.add(amLight);
 
@@ -110,9 +110,16 @@ export async function initThree(canvas: HTMLCanvasElement, opts: InitOptions = {
     // DevicePixelRatio制限(初期値１)
     const dpr = Math.min(window.devicePixelRatio || 1, pixelRatioCap);
     renderer.setPixelRatio(dpr);
+    const pmrem = new PMREMGenerator(renderer);
+    let environmentTarget: ReturnType<typeof pmrem.fromEquirectangular> | undefined;
+    let disposed = false;
 
     // クリーンナップ関数
     const dispose = () => {
+        disposed = true;
+        environmentTarget?.dispose();
+        pmrem.dispose();
+        ktx2.dispose();
         controls?.dispose();
         scene.traverse((obj) => {
             const mesh = obj as THREE.Mesh;
@@ -126,16 +133,15 @@ export async function initThree(canvas: HTMLCanvasElement, opts: InitOptions = {
         renderer.dispose();
     };
 
-    const pmrem = new PMREMGenerator(renderer);
-    await pmrem.compileCubemapShader();
     new HDRLoader()
     .setPath(hdrPath)
     .load(hdrFile, (hdr) => {
-        const envTex = pmrem.fromEquirectangular(hdr).texture;
-        scene.environment = envTex;
-        scene.background = envTex;
+        if (!disposed) {
+            environmentTarget = pmrem.fromEquirectangular(hdr);
+            scene.environment = environmentTarget.texture;
+            scene.background = environmentTarget.texture;
+        }
         hdr.dispose();
-        // pmrem.dispose(); // 背景を頻繁に変える場合は有効化
     });
 
     return { renderer, scene, camera, controls, loader, mouse, raycaster, detailNum, objectList, dispose };

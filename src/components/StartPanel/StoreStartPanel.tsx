@@ -1,17 +1,15 @@
 'use client';
 import styled from "styled-components";
-import { useRouter, usePathname } from "next/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
+import { HiOutlineArrowLeft } from "react-icons/hi";
 import { getThumbSrc } from "@/lib/thumbSrc";
 import { useTranslations } from 'next-intl';
 import LanguageSelector from "@/components/Common/LanguageSelector";
-import { useState, useEffect } from "react";
-import { getMobileOS } from "@/lib/detectOS";
+import { useTransition } from "react";
 import { findStoreBySlug } from "@/data/storeInfo";
 import { requestIMUPermission } from "@/lib/useDeviceOrientation";
 
 type StartPanelProps = {
-    onUpdate: () => void;
-    loading: boolean;
     store: string;
 }
 
@@ -22,21 +20,21 @@ type OptionalImgProps = {
     className?: string;
 };
 
-export default function StoreStartPanel({ onUpdate, loading, store }: StartPanelProps) {
+function OptionalImg({ src, alt, id, className }: OptionalImgProps) {
+    if (!src) return null;
+    return <img src={src} alt={alt} id={id} className={className} />;
+}
+
+export default function StoreStartPanel({ store }: StartPanelProps) {
     const router = useRouter();
-    const pathname = usePathname();
     const t = useTranslations('startPanel');
-    const [isIOS, setIsIOS] = useState(false);
+    const [loading, startTransition] = useTransition();
 
-    // useEffect(() => {
-    //     if (getMobileOS() === 'ios') {
-    //         setIsIOS(true);
-    //     }
-    // }, []);
-
-    const handleClick = async () => {
-        await requestIMUPermission();
-        onUpdate();
+    const handleClick = () => {
+        startTransition(async () => {
+            await requestIMUPermission();
+            startTransition(() => router.push(`/${store}/viewer`));
+        });
     };
 
     const storeData = findStoreBySlug(store);
@@ -45,41 +43,31 @@ export default function StoreStartPanel({ onUpdate, loading, store }: StartPanel
 
     const thumbSrc = (role: "right_top" | "logo" | "left_bottom") => getThumbSrc(store, role);
 
-    function OptionalImg({ src, alt, id, className }: OptionalImgProps) {
-        if (!src) return null;
-        return <img src={src} alt={alt} id={id} className={className} />;
-    }
-
-    // const handleBetaStart = async () => {
-    //     // 末尾 / を消してから現在のパスを計算
-    //     const current = pathname.replace(/\/$/, "");
-    //     // ★ "/" のときだけ空にして、 "//xxx" を防ぐ
-    //     const base = current === "/" ? "" : current;
-    //     router.push(`${base}/alvaAR`);
-    // }
-
     return(
-        // <!-- 店舗スタートパネル -->
         <MyStart $bgColor={bgColor} $textColor={textColor}>
             <div id="start-overlay" className={'startOverlay'}>
-                <div className="languageSelectorWrapper">
+                <div className="navigation">
+                    <Link href={{ pathname: '/', hash: 'store-map' }} className="backToMap">
+                        <HiOutlineArrowLeft aria-hidden="true" />
+                        {t('backToMap')}
+                    </Link>
                     <LanguageSelector />
                 </div>
                 <OptionalImg
                     src={thumbSrc("right_top")}
-                    alt="右上商品イメージ"
+                    alt=""
                     id="start-right-up"
                     className="startSideImg rightTopImg"
                 />
                 <OptionalImg
                     src={thumbSrc("logo")}
-                    alt="メインイメージ"
+                    alt={storeData?.true_name ?? store}
                     id="start-image"
                     className="startImage"
                 />
                 <OptionalImg
                     src={thumbSrc("left_bottom")}
-                    alt="左下商品イメージ"
+                    alt=""
                     id="start-left-bottom"
                     className="startSideImg leftBottomImg"
                 />
@@ -88,51 +76,14 @@ export default function StoreStartPanel({ onUpdate, loading, store }: StartPanel
                         <span key={i}>{line}<br /></span>
                     ))}
                 </div>
-                    <button id="start-button" className={'startButton'} onClick={handleClick} disabled={loading}>
-                        {loading ? t('loading') : t('startButton')}
-                    </button>
-                    {/* {isIOS && (
-                        <BetaButton onClick={handleBetaStart}>
-                            β版で開始
-                        </BetaButton>
-                    )} */}
+                <button id="start-button" className="startButton" onClick={handleClick} disabled={loading}>
+                    {loading ? t('loading') : t('startButton')}
+                </button>
                 <div id="loading-spinner" className={'loadingSpinner'} style={{ display: loading ? 'block' : 'none' }} />
             </div>
         </MyStart>
     )
 }
-
-// const BetaButton = styled.button`
-//     background: linear-gradient(145deg, rgba(34,178,34,0.5), rgba(0,128,0,0.5));
-//     color: white;
-//     padding: 18px 45px;
-//     border-radius: 50px;
-//     font-size: 18px;
-//     font-weight: 600;
-//     letter-spacing: 1px;
-//     box-shadow: 0 8px 20px rgba(0,0,0,0.5), inset 0 -3px 6px rgba(0,0,0,0.3);
-//     border: 1px solid #22b222;
-//     cursor: pointer;
-//     min-width: 200px;
-//     text-align: center;
-//     transition: all 0.2s ease-out;
-//     text-shadow: 0 1px 3px rgba(0,0,0,0.4);
-//     text-decoration: none;
-//     display: inline-block;
-//     margin-top: 15px;
-//     z-index: 1000;
-
-//     &:hover {
-//         transform: translateY(-3px);
-//         box-shadow: 0 12px 28px rgba(0,0,0,0.6), inset 0 -3px 6px rgba(0,0,0,0.3);
-//         background: linear-gradient(145deg, rgba(50, 205, 50, 0.7), rgba(0, 100, 0, 0.7));
-//     }
-
-//     &:active {
-//         transform: translateY(0);
-//         box-shadow: 0 5px 15px rgba(0,0,0,0.5), inset 0 -3px 6px rgba(0,0,0,0.3);
-//     }
-// `;
 
 const MyStart = styled.div<{ $bgColor: string; $textColor: string }>`
 .startOverlay {
@@ -255,11 +206,37 @@ const MyStart = styled.div<{ $bgColor: string; $textColor: string }>`
     margin: 20px auto;
 }
 
-.languageSelectorWrapper {
+.navigation {
     position: absolute;
-    top: 32px;
-    left: 32px;
-    z-index: 10;
+    inset: max(16px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) auto max(16px, env(safe-area-inset-left));
+    z-index: 1001;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.backToMap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.backToMap:hover {
+    background: #222;
+}
+
+.backToMap:focus-visible {
+    outline: 3px solid #4da3ff;
+    outline-offset: 2px;
 }
 
 @keyframes spin {

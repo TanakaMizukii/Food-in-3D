@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import styled from "styled-components"
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useEffectEvent, useRef, useCallback } from 'react';
 import { initThree, attachResizeHandlers } from '@/features/AlvaAR/ThreeInit';
 import { loadModel, disposeModel } from '@/features/AlvaAR/ThreeLoad';
 import { handleClick } from '@/features/AlvaAR/ThreeClick';
@@ -14,7 +14,7 @@ import type { IMUOrientation, IMUMotionSample } from '@/features/AlvaAR/AlvaARLo
 import { initCamera, onFrame, resize2cover, stopCamera, type CoverRect } from '@/features/AlvaAR/CameraStream';
 import ARHelper from '@/components/AR/ARHelper';
 import { useRouter } from 'next/navigation';
-import { catchParentPathName, catchLocale } from '@/lib/catchPathname';
+import { useStoreRoute } from '@/lib/useStoreRoute';
 
 import type { StoreInfo, ModelDisplaySettings } from '@/data/types';
 
@@ -51,21 +51,23 @@ export default function ThreeMain({
     currentModelId,
 }: ThreeMainProps) {
     const router = useRouter();
-    const nowStore = catchParentPathName();
-    const locale = catchLocale();
+    const { store: nowStore, locale } = useStoreRoute();
     const containerRef = useRef<HTMLDivElement>(null);
-    const [ctx, setCtx] = useState<ThreeContext | null>(null);
+    const contextRef = useRef<ThreeContext | null>(null);
     const alvaRef = useRef<AlvaARInstance | null>(null);
-    const loopActiveRef = useRef(true);
     const viewNumRef = useRef(0);
     const reticleShowTimeRef = useRef<number | null>(null);
 
     const onLoadingProgressRef = useRef(onLoadingProgress);
+    const notifyCameraReady = useEffectEvent(onCameraReady);
+    const notifyPlaneDetected = useEffectEvent(onPlaneDetected);
+    const notifyInitialModelLoaded = useEffectEvent(onInitialModelLoaded);
     useEffect(() => { onLoadingProgressRef.current = onLoadingProgress; }, [onLoadingProgress]);
 
     const storeDisplaySettings = storeInfo?.firstEnvironment?.modelDisplaySettings;
 
     const changeModel = useCallback(async (modelInfo: ModelInfo) => {
+        const ctx = contextRef.current;
         if (!ctx) return;
         onLoadingChange?.(true);
         const modelWithSettings = {
@@ -74,7 +76,7 @@ export default function ThreeMain({
         };
         await loadModel(modelWithSettings, ctx, ctx.reticle, onLoadingProgress);
         onLoadingChange?.(false);
-    }, [ctx, onLoadingChange, onLoadingProgress, storeDisplaySettings]);
+    }, [onLoadingChange, onLoadingProgress, storeDisplaySettings]);
 
     useEffect(() => {
         setChangeModel(() => changeModel);
@@ -84,7 +86,8 @@ export default function ThreeMain({
     useEffect(() => {
         if (!containerRef.current) return;
         const container = containerRef.current;
-        loopActiveRef.current = true;
+        let active = true;
+        let clickHandler: ((event: MouseEvent) => void) | undefined;
 
         let detachResize: (() => void) | null = null;
         let threeContext: ThreeContext | null = null;
@@ -105,7 +108,7 @@ export default function ThreeMain({
             const media = await initCamera(cameraConfig);
             videoElement = media.el;
 
-            if (!loopActiveRef.current) {
+            if (!active) {
                 stopCamera(videoElement);
                 return;
             }
@@ -127,33 +130,31 @@ export default function ThreeMain({
                 hdrFile: firstEnv?.hdrFile,
                 lightSettings: firstEnv?.lightSettings,
             });
-            setCtx(threeContext);
+            contextRef.current = threeContext;
 
             // カメラ映像用canvasをThree.jsレンダラーの前に挿入
             container.insertBefore(threeContext.videoCanvas, threeContext.renderer.domElement);
 
             // クリックハンドラ
-            const clickHandler = handleClick(threeContext);
+            clickHandler = handleClick(threeContext);
             threeContext.labelRenderer.domElement.style.pointerEvents = 'auto';
             threeContext.labelRenderer.domElement.addEventListener('click', clickHandler);
 
             // リサイズ
             detachResize = attachResizeHandlers(threeContext, container);
 
-            onCameraReady();
+            notifyCameraReady();
 
             // 3. AlvaAR WASM初期化
             const alva = await loadAlvaAR(canvasWidth, canvasHeight);
+            if (!active) return;
             alvaRef.current = alva;
-
-            if (!loopActiveRef.current) return;
 
             // 4. ポーズ変換関数
             const applyPose = createPoseApplier();
 
             // 5. 店舗設定
             const defaultModel = firstEnv?.defaultModel;
-            const scaleAlvaAR = firstEnv?.modelDisplaySettings?.scaleAlvaAR ?? 100;
 
             // SLAM状態変数（リセット対応のためrefを使用）
             viewNumRef.current = 0;
@@ -208,7 +209,7 @@ export default function ThreeMain({
 
             // 6. SLAMフレームループ
             onFrame((now) => {
-                if (!loopActiveRef.current) return false;
+                if (!active) return false;
 
                 videoCtx.clearRect(0, 0, videoCanvas.width, videoCanvas.height);
 
@@ -252,7 +253,7 @@ export default function ThreeMain({
 
                             if (!planeDetectedOnce) {
                                 planeDetectedOnce = true;
-                                onPlaneDetected();
+                                notifyPlaneDetected();
                             }
                         }
 
@@ -293,7 +294,7 @@ export default function ThreeMain({
                                 modelPrice: defaultModel.price,
                                 displaySettings: firstEnv?.modelDisplaySettings,
                             }, threeContext, reticle as THREE.Mesh, onLoadingProgressRef.current).then(() => {
-                                onInitialModelLoaded();
+                                if (active) notifyInitialModelLoaded();
                             });
                         }
                         viewNumRef.current = 1;
@@ -316,13 +317,15 @@ export default function ThreeMain({
         })();
 
         return () => {
-            loopActiveRef.current = false;
+            active = false;
+            contextRef.current = null;
+            alvaRef.current = null;
             if (handleOrientation) window.removeEventListener('deviceorientation', handleOrientation);
             if (handleMotion)      window.removeEventListener('devicemotion',      handleMotion);
             if (videoElement) stopCamera(videoElement);
             if (detachResize) detachResize();
             if (threeContext) {
-                threeContext.labelRenderer.domElement.removeEventListener('click', handleClick(threeContext));
+                if (clickHandler) threeContext.labelRenderer.domElement.removeEventListener('click', clickHandler);
                 threeContext.dispose();
             }
         };
@@ -334,6 +337,7 @@ export default function ThreeMain({
     };
 
     const handleClear = () => {
+        const ctx = contextRef.current;
         if (!ctx?.nowModel) return;
         ctx.scene.remove(ctx.nowModel);
         disposeModel(ctx.nowModel);
@@ -347,12 +351,8 @@ export default function ThreeMain({
         viewNumRef.current = 0;
         reticleShowTimeRef.current = null;
         // モデルをシーンから除去し、レティクルを非表示にする
-        if (ctx?.nowModel) {
-            ctx.scene.remove(ctx.nowModel);
-            disposeModel(ctx.nowModel);
-            ctx.nowModel = null;
-            ctx.objectList.length = 0;
-        }
+        handleClear();
+        const ctx = contextRef.current;
         if (ctx?.reticle) ctx.reticle.visible = false;
     };
 

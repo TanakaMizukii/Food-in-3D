@@ -26,5 +26,5 @@ export default function StoreLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return <>{children}</>;
+  return <div className="store-page">{children}</div>;
 }

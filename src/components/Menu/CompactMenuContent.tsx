@@ -14,9 +14,9 @@ type CompactMenuContentProps = {
 };
 
 // 商品名からサイズ情報を取り除いて基本名を取得する関数
-function getBaseName(name: string): string {
-    // 「（通常）」「（特盛）」「（超大盛り）」などのパターンを除去
-    return name.replace(/（[^）]+）$/, '').trim();
+function getBaseName({ name, serving }: ProductModel): string {
+    const suffix = [`（${serving}）`, `(${serving})`].find(size => name.endsWith(size));
+    return suffix ? name.slice(0, -suffix.length).trimEnd() : name;
 }
 
 // 商品をグループ化する関数
@@ -24,7 +24,7 @@ function groupProductsByBaseName(products: ProductModel[]): GroupedProduct[] {
     const groupMap = new Map<string, GroupedProduct>();
 
     products.forEach((product) => {
-        const baseName = getBaseName(product.name);
+        const baseName = getBaseName(product);
 
         if (groupMap.has(baseName)) {
             // 既存のグループにバリアントを追加

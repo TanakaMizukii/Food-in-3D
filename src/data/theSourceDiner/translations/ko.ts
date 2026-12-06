@@ -2,7 +2,7 @@ import type { StoreTranslations } from '../../types';
 
 export const ko: StoreTranslations = {
     categories: {
-        1: { name: '월간 메뉴', description: '이번 달만 즐길 수 있는 메뉴를 확인해 보세요!' },
+        2: { name: '월간 메뉴', description: '이번 달만 즐길 수 있는 메뉴를 확인해 보세요!' },
         3: { name: '점주 추천', description: '점주 추천 메뉴를 확인해 보세요!' },
     },
     products: {

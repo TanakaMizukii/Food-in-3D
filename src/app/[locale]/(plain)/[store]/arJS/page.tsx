@@ -10,7 +10,7 @@ import LoadingPanel from '@/components/Common/LoadingPanel';
 import GuideQRCode from '@/components/ARjs/GuideQRCode';
 import ThreeMain from '@/features/ARjs/ThreeMain';
 import { findStoreBySlug } from '@/data/storeInfo';
-import { catchParentPathName, catchLocale } from '@/lib/catchPathname';
+import { useStoreRoute } from '@/lib/useStoreRoute';
 import { getLocalizedStoreMenu, getLocalizedStoreInfo } from '@/data/storeMenus';
 import { useTranslations } from 'next-intl';
 
@@ -41,8 +41,7 @@ function ARjsPageInner() {
         };
     }, []);
 
-    const nowStore = catchParentPathName();
-    const locale = catchLocale();
+    const { store: nowStore, locale } = useStoreRoute();
     const storeInfo = findStoreBySlug(nowStore);
     const storeMenu = getLocalizedStoreMenu(nowStore, locale);
     const baseLocalizedStoreInfo = getLocalizedStoreInfo(storeInfo, storeMenu, locale);

@@ -2,7 +2,7 @@ import type { StoreTranslations } from '../../types';
 
 export const en: StoreTranslations = {
     categories: {
-        1: { name: 'Monthly Menu', description: 'Check out items only available this month!' },
+        2: { name: 'Monthly Menu', description: 'Check out items only available this month!' },
         3: { name: "Owner's Recommendations", description: "Check out our owner's recommended dishes!" },
     },
     products: {

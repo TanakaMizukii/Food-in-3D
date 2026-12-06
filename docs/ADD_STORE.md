@@ -45,7 +45,7 @@ food-in-3d/
 
 > **ルーティングやホームページの変更は不要です。**
 > `storeInfo.ts` に店舗を追加すると、`src/lib/storeParams.ts` が自動的にルートを生成し、
-> ホームページ (`src/app/[locale]/(tw)/page.tsx`) の店舗一覧にも自動で表示されます。
+> ホームページの店舗一覧にも自動で表示されます。店舗の緯度・経度を `location` に登録すると、地図上のピンからも店舗に入れます。
 
 ---
 
@@ -229,9 +229,10 @@ export const en: StoreTranslations = {
 
 ```typescript
 {
-    id: 3,                              // 既存店舗と重複しない一意のID
+    id: 4,                              // 既存店舗と重複しない一意のID
     use_name: 'newstore',               // URLスラッグ（小文字英数字のみ）
     true_name: '新しいお店',              // 画面に表示される店舗名
+    // location: { latitude: ..., longitude: ... }, // 店舗所在地で確認した緯度・経度（十進度）。未確認なら省略
     logo: 'logo.png',                   // public/thumb/{store_name}/ 内のロゴファイル名
     right_top: 'promo_right.png',       // スタートパネル右上画像（不要なら null）
     left_bottom: 'promo_left.png',      // スタートパネル左下画像（不要なら null）
@@ -327,6 +328,7 @@ npm run dev
 
 | URL | 画面 |
 |-----|------|
+| `/ja/#store-map` | 店舗地図。ピンから店舗を開き、「地図へ戻る」で同じ言語の地図に戻れることを確認 |
 | `/ja/{store_name}` | ランディングページ（スタートパネル） |
 | `/ja/{store_name}/viewer` | 3Dビューア |
 | `/ja/{store_name}/arView` | WebXR AR |

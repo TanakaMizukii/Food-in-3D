@@ -1,7 +1,6 @@
 'use client';
 import styled from "styled-components";
 import { useRouter } from "next/navigation";
-import { catchParentPathName, catchLocale } from "@/lib/catchPathname";
 import { HiOutlineArrowLeft, HiOutlineMenu } from "react-icons/hi";
 import LanguageSelector from "@/components/Common/LanguageSelector";
 
@@ -13,8 +12,6 @@ type TopAppBarProps = {
 
 export default function TopAppBar({ menuOpen, setMenuOpen, storeName }: TopAppBarProps) {
     const router = useRouter();
-    const store = catchParentPathName();
-    const locale = catchLocale();
 
     return(
         <MyTopBar>

@@ -10,7 +10,7 @@ import styled from 'styled-components';
 import { useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import ARHelper from '@/components/AR/ARHelper';
-import { catchParentPathName, catchLocale } from '@/lib/catchPathname';
+import { useStoreRoute } from '@/lib/useStoreRoute';
 import { initScenePipelineModule, type ModelProps } from './ThreeInit';
 import { startXR8Pipeline } from './XR8Pipeline';
 import type { StoreInfo, ModelDisplaySettings } from '@/data/types';
@@ -77,8 +77,7 @@ export default function ThreeMain({
     currentModelId,
 }: ThreeMainProps) {
     const router = useRouter();
-    const nowStore = catchParentPathName();
-    const locale = catchLocale();
+    const { store: nowStore, locale } = useStoreRoute();
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
     // scenePipelineModule を ref で保持（changeModel から参照するため）

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
+import { useState, useCallback, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import styled from 'styled-components';
 import '../App.css';
@@ -15,9 +15,8 @@ import LoadingPanel from '@/components/Common/LoadingPanel';
 
 import type { ProductModel } from '@/data/types';
 import SideSlidePanel from '@/components/Viewer/SideSlidePanel';
-import TutorialOverlay from '@/components/Viewer/TutorialOverlay';
 import ThreeMain from '@/features/3DViewer/ThreeMain';
-import { catchParentPathName, catchLocale } from '@/lib/catchPathname';
+import { useStoreRoute } from '@/lib/useStoreRoute';
 import { getLocalizedStoreMenu, getLocalizedStoreInfo, getStoreMenu } from '@/data/storeMenus';
 import { findStoreBySlug } from '@/data/storeInfo';
 
@@ -25,8 +24,7 @@ type ModelInfo = { modelName?: string; modelPath?: string; modelDetail?: string;
 type ChangeModelFn = (info: ModelInfo) => Promise<void>;
 
 function ViewerPageInner() {
-    const nowStore = catchParentPathName();
-    const locale = catchLocale();
+    const { store: nowStore, locale } = useStoreRoute();
     const storeMenu = getLocalizedStoreMenu(nowStore, locale);
     const storeInfo = findStoreBySlug(nowStore);
     const baseLocalizedStoreInfo = getLocalizedStoreInfo(storeInfo, storeMenu, locale);
@@ -34,7 +32,6 @@ function ViewerPageInner() {
     const searchParams = useSearchParams();
     const modelIdParam = searchParams.get('model');
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     const localizedStoreInfo = useMemo((): typeof baseLocalizedStoreInfo => {
         if (!modelIdParam || !baseLocalizedStoreInfo?.firstEnvironment) return baseLocalizedStoreInfo;
         const id = Number(modelIdParam);
@@ -79,7 +76,6 @@ function ViewerPageInner() {
         setLoading(loading);
     }, []);
     const [menuOpen, setMenuOpen] = useState(false);
-    const [showTutorial, setShowTutorial] = useState(false);
     const [sheetExpanded, setSheetExpanded] = useState(false);
     const [peekHeight, setPeekHeight] = useState(0);
 
@@ -92,21 +88,14 @@ function ViewerPageInner() {
     const wrappedChangeModel: ChangeModelFn = async (info) => {
         setMenuOpen(false);
         if (info.modelName) {
-            const baseMenu = getStoreMenu(nowStore);
-            const idx = baseMenu.productModels.findIndex(p => p.name === info.modelName);
+            const idx = storeMenu.productModels.findIndex(p => p.name === info.modelName);
             if (idx >= 0) setCurrentIndex(idx);
         }
         await changeModel(info);
     };
 
-    useEffect(() => {
-        const timer = setTimeout(() => setShowTutorial(false),100000);
-        return () => clearTimeout(timer);
-    }, []);
-
     return (
         <>
-        {/* <TutorialOverlay isVisible={showTutorial} onClose={() => setShowTutorial(false)}/> */}
         <LoadingPanel isVisible={loading} progress={loadingProgress} />
         <ModelChangeContext.Provider value={{ changeModel: wrappedChangeModel }}>
             <Root>

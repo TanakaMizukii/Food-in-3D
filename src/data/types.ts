@@ -95,6 +95,7 @@ export type StoreInfo = {
     id: number,
     use_name: string,
     true_name: string,
+    location?: { latitude: number; longitude: number },
     logo?: string,
     right_top?: string | null,
     left_bottom?: string | null,

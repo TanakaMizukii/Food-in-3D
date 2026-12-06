@@ -49,11 +49,9 @@ declare global {
 export async function loadAlvaAR(width: number, height: number): Promise<AlvaARInstance> {
     // まだスクリプトがロードされていない場合は動的importでロード
     if (!window.AlvaAR) {
-        // @ts-ignore: public配下の動的ロード
-        const module = await import(/* webpackIgnore: true */ '/alvaAR/alva_ar.js');
-        if (module.AlvaAR) {
-            window.AlvaAR = module.AlvaAR;
-        }
+        const scriptPath = '/alvaAR/alva_ar.js';
+        const library: { AlvaAR?: AlvaARStatic } = await import(/* webpackIgnore: true */ scriptPath);
+        window.AlvaAR = library.AlvaAR;
     }
 
     if (!window.AlvaAR) {

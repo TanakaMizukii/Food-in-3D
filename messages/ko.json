@@ -7,7 +7,11 @@
   "home": {
     "title": "음식을 3D로",
     "description": "레스토랑 메뉴를 3D로 표시하여 더 명확한 식사 경험을 제공합니다.",
-    "selectStore": "관심 있는 가게를 클릭하세요."
+    "mapTitle": "음식점 지도",
+    "selectStore": "지도에서 음식점 이름을 선택하면 메뉴를 볼 수 있습니다.",
+    "storeList": "음식점 목록",
+    "mapAttribution": "일본 국토지리원",
+    "mapUnavailable": "배경 지도를 불러올 수 없습니다. 목록에서도 음식점을 선택할 수 있습니다."
   },
   "tutorial": {
     "title": "뷰어 조작 가이드",
@@ -43,6 +47,8 @@
     "instruction": "스마트폰을 눈높이에서 들고\n상하좌우로 움직여\n평면을 스캔하세요"
   },
   "startPanel": {
+    "viewerUnavailable": "이 브라우저에서는 3D 보기를 시작할 수 없습니다. 메뉴에서 음식 사진과 설명을 확인해 주세요.",
+    "backToMap": "지도로 돌아가기",
     "message": "상품을 3D로 표시하여\n주문 오류를 줄입니다",
     "startButton": "3D 표시 시작",
     "loading": "3D 공간 준비 중"

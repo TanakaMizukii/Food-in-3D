@@ -10,5 +10,5 @@ export default function RootPage() {
     router.replace(`/${routing.defaultLocale}`);
   }, [router]);
 
-  return null;
+  return <a href={`/${routing.defaultLocale}/`}>店舗地図へ</a>;
 }

@@ -11,7 +11,7 @@ import LoadingPanel from '@/components/Common/LoadingPanel';
 import GuideScanPlane from '@/components/AR/GuideScanPlane';
 import ThreeMain from '@/features/8thWallAR/ThreeMain';
 import { findStoreBySlug } from '@/data/storeInfo';
-import { catchParentPathName, catchLocale } from '@/lib/catchPathname';
+import { useStoreRoute } from '@/lib/useStoreRoute';
 import { getLocalizedStoreMenu, getLocalizedStoreInfo } from '@/data/storeMenus';
 import { useTranslations } from 'next-intl';
 
@@ -21,8 +21,7 @@ type ModelInfo = { modelName?: string; modelPath?: string; modelDetail?: string;
 type ChangeModelFn = (info: ModelInfo) => Promise<void>;
 
 function EightWallARPageInner() {
-    const nowStore = catchParentPathName();
-    const locale = catchLocale();
+    const { store: nowStore, locale } = useStoreRoute();
     const storeInfo = findStoreBySlug(nowStore);
     const storeMenu = getLocalizedStoreMenu(nowStore, locale);
     const baseLocalizedStoreInfo = getLocalizedStoreInfo(storeInfo, storeMenu, locale);

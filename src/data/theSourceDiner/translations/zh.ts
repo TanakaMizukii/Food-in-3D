@@ -2,7 +2,7 @@ import type { StoreTranslations } from '../../types';
 
 export const zh: StoreTranslations = {
     categories: {
-        1: { name: '每月特选菜单', description: '快来看看本月限定商品！' },
+        2: { name: '每月特选菜单', description: '快来看看本月限定商品！' },
         3: { name: '店主推荐', description: '请看我们的招牌推荐菜品！' },
     },
     products: {

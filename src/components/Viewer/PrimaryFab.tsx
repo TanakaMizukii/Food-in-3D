@@ -1,12 +1,11 @@
 'use client';
 import styled from "styled-components";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { getMobileOS } from "@/lib/detectOS";
 import { checkImmersiveARSupport } from "@/lib/checkWebXR";
 import { useTranslations } from 'next-intl';
 import { BiCommentDetail } from "react-icons/bi";
-import { requestIMUPermission } from '@/lib/useDeviceOrientation';
 
 type PrimaryFabProps = {
     onOpenDetail: () => void;
@@ -19,16 +18,9 @@ export default function PrimaryFab({ onOpenDetail, peekHeight = 0, currentModelI
     const pathname = usePathname();
     const [isExpanded, setIsExpanded] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
-    const [isIOS, setIsIOS] = useState(false);
     const [arPulsing, setArPulsing] = useState(true);
     const [detailPulsing, setDetailPulsing] = useState(true);
     const t = useTranslations('ar');
-
-    useEffect(() => {
-        if (getMobileOS() === 'ios') {
-            setIsIOS(true);
-        }
-    }, []);
 
     const handleARStart = async () => {
         setIsLoading(true);
@@ -53,22 +45,6 @@ export default function PrimaryFab({ onOpenDetail, peekHeight = 0, currentModelI
         setIsLoading(false);
     }
 
-    const handleBetaStart = async () => {
-        // IMU許可がまだの場合はここで申請（クリックイベント内なので iOS ダイアログが出る）
-        if (sessionStorage.getItem('imu_permission') !== 'granted') {
-            await requestIMUPermission();
-        }
-
-        // 末尾 / を消してから親を計算
-        const current = pathname.replace(/\/$/, "");
-        const parent = current.split("/").slice(0, -1).join("/") || "/";
-
-        // ★ "/" のときだけ空にして、 "//xxx" を防ぐ
-        const base = parent === "/" ? "" : parent;
-        const modelParam = currentModelId !== undefined ? `?model=${currentModelId}` : '';
-        router.push(`${base}/8thWallAR${modelParam}`);
-    }
-
     const toggleExpand = () => {
         setArPulsing(false);
         setIsExpanded(!isExpanded);
@@ -88,11 +64,6 @@ export default function PrimaryFab({ onOpenDetail, peekHeight = 0, currentModelI
                 <button className="ar-start-button" onClick={handleARStart} disabled={isLoading}>
                     {isLoading ? t('checking') : t('startButton')}
                 </button>
-                {/* {isIOS && (
-                    <BetaButton onClick={handleBetaStart}>
-                        {t('betaButton')}
-                    </BetaButton>
-                )} */}
             </div>
 
             {/* ボタン行: AR FAB + 虫眼鏡 */}
@@ -107,34 +78,6 @@ export default function PrimaryFab({ onOpenDetail, peekHeight = 0, currentModelI
         </MyFabContainer>
     )
 };
-
-const BetaButton = styled.a`
-    background: #ff4d4d;
-    color: #ffffff;
-    border: none;
-    border-radius: 14px;
-    padding: 13px 20px;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.20s ease;
-    width: 80%;
-    box-shadow: 0 6px 18px rgba(255, 77, 77, 0.35);
-    text-decoration: none;
-    text-align: center;
-    margin-top: 8px;
-
-    &:hover:not(:disabled) {
-        background: #ff5f5f;
-        box-shadow: 0 8px 22px rgba(255, 77, 77, 0.45);
-        transform: translateY(-1px);
-    }
-
-    &:active {
-        transform: scale(0.98);
-        box-shadow: 0 6px 20px rgba(255, 77, 77, 0.35);
-    }
-`;
 
 const MyFabContainer = styled.div`
     position: absolute;

@@ -11,7 +11,7 @@ import '../App.css';
 import ARStartPanel from "@/components/StartPanel/ARStartPanel";
 import ARResetPanel from "@/components/AR/ARResetPanel";
 import ThreeMain from '@/features/WebXR/ThreeMain';
-import { catchParentPathName, catchLocale } from '@/lib/catchPathname';
+import { useStoreRoute } from '@/lib/useStoreRoute';
 import { getLocalizedStoreMenu, getLocalizedStoreInfo } from '@/data/storeMenus';
 import { findStoreBySlug } from '@/data/storeInfo';
 import { useTranslations } from 'next-intl';
@@ -22,8 +22,7 @@ type ChangeModelFn = (info: ModelInfo) => Promise<void>;
 function ARViewPageInner() {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const nowStore = catchParentPathName();
-    const locale = catchLocale();
+    const { store: nowStore, locale } = useStoreRoute();
     const storeMenu = getLocalizedStoreMenu(nowStore, locale);
     const storeInfo = findStoreBySlug(nowStore);
     const baseLocalizedStoreInfo = getLocalizedStoreInfo(storeInfo, storeMenu, locale);

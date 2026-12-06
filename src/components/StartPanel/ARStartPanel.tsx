@@ -1,10 +1,8 @@
 'use client';
 
 import styled from "styled-components";
-import { useRouter } from "next/navigation";
 import { getThumbSrc } from "@/lib/thumbSrc";
 import { useTranslations } from 'next-intl';
-import { catchLocale } from "@/lib/catchPathname";
 
 type StartPanelProps = {
     onUpdate: () => void;

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useState } from "react";
+import { useTranslations } from "next-intl";
 import * as THREE from 'three';
 import { useDeviceOrientation } from "@/lib/useDeviceOrientation";
 import { initThree, attachResizeHandlers, ThreeCtx } from "./ThreeInit";
@@ -20,6 +21,8 @@ type ThreeMainProps = {
 };
 
 export default function ThreeMain({ setChangeModel, onLoadingChange, onLoadingProgress, storeInfo }: ThreeMainProps) {
+    const t = useTranslations('startPanel');
+    const [rendererFailed, setRendererFailed] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const nowModelRef = useRef<THREE.Group | null>(null);
@@ -117,6 +120,7 @@ export default function ThreeMain({ setChangeModel, onLoadingChange, onLoadingPr
 
             threeContext = ctx;
             ctxRef.current = ctx;
+            setRendererFailed(false);
 
             const openPanel = document.getElementById('menu-openGuide');
             if (openPanel) { openPanel.style.display = 'flex'; }
@@ -191,10 +195,17 @@ export default function ThreeMain({ setChangeModel, onLoadingChange, onLoadingPr
                 ctx.renderer.render(ctx.scene, ctx.camera);
             }
             ctx.renderer.setAnimationLoop(animation);
-        })();
+        })().catch((error: unknown) => {
+            if (cancelled) return;
+            console.error('3D viewer initialization failed', error);
+            setRendererFailed(true);
+            onLoadingChange(false);
+        });
 
         return () => {
             cancelled = true;
+            loadGenRef.current++;
+            nowModelRef.current = null;
             ctxRef.current = null;
             if (threeContext) {
                 // アニメーションループを先に停止（dispose前に必須）
@@ -211,12 +222,13 @@ export default function ThreeMain({ setChangeModel, onLoadingChange, onLoadingPr
                 threeContext.dispose();
             }
         };
-    }, [onLoadingChange, storeInfo, changeModel]);
+    }, [onLoadingChange, storeInfo, changeModel, orientationRef]);
 
     return (
         <>
             <div id="wrapper" ref={containerRef} >
                 <canvas id="myCanvas" ref={canvasRef} />
+                {rendererFailed && <p className="viewer-error" role="alert">{t('viewerUnavailable')}</p>}
             </div>
         </>
     );

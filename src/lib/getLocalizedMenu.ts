@@ -21,9 +21,9 @@ async function getStoreTranslations(storeName: string): Promise<Record<string, S
     }
 
     try {
-        const module = await loader();
-        translationsCache[storeName] = module.default;
-        return module.default;
+        const { default: translations } = await loader();
+        translationsCache[storeName] = translations;
+        return translations;
     } catch {
         return null;
     }

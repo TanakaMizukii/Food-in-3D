@@ -1,54 +1,54 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import storeNames from "@/data/storeInfo";
+import Image from 'next/image';
 import { useTranslations } from 'next-intl';
+import { HiOutlineArrowNarrowRight } from 'react-icons/hi';
+import LanguageSelector from '@/components/Common/LanguageSelector';
+import StoreMap from '@/components/StoreMap/StoreMap';
+import stores from '@/data/storeInfo';
 import { Link } from '@/i18n/navigation';
-import LanguageSelector from "@/components/Common/LanguageSelector";
-import { getMobileOS } from '@/lib/detectOS';
+import { getThumbSrc } from '@/lib/thumbSrc';
+import styles from './home.module.css';
 
 export default function Home() {
   const t = useTranslations('home');
-  const [isIOS, setIsIOS] = useState(false);
-
-  useEffect(() => {
-    if (getMobileOS() === 'ios') {
-      setIsIOS(true);
-    }
-  }, []);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-black text-gray-100 font-sans relative">
-      {/* Language Selector */}
-      <div className="absolute top-8 left-8">
-        <LanguageSelector />
-      </div>
-
-      <main className="flex flex-col items-center justify-center text-center w-full max-w-4xl p-6 md:p-12 gap-8 md:gap-12">
-        <div className="animate-fade-in-up">
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tighter">
-            {t('title')}
-          </h1>
-        </div>
-        <div className="animate-fade-in-up animation-delay-300">
-          <p className="max-w-2xl text-lg md:text-xl text-gray-400">
-            {t('description')}
-            <br />
-            {t('selectStore')}
-          </p>
-        </div>
-        <div className="w-full max-w-sm animate-fade-in-up animation-delay-600">
-          <div className="grid grid-cols-1 gap-4">
-            {storeNames.map((storeName) => (
-                <Link key={storeName.id} href={`/${storeName.use_name}`}
-                  className="flex items-center justify-center w-full h-16 px-6 rounded-lg bg-gray-900 border border-gray-800 text-lg font-medium text-gray-100 transition-all duration-200 ease-in-out hover:bg-gray-800 hover:border-gray-700 hover:-translate-y-0.5 cursor-pointer">
-                    {storeName.true_name}
-                </Link>
-            ))}
+    <main className={styles.home}>
+      <div className={styles.content}>
+        <header className={styles.header}>
+          <div>
+            <h1>{t('title')}</h1>
+            <p>{t('description')}</p>
           </div>
+          <LanguageSelector />
+        </header>
+
+        <div className={styles.explore}>
+          <section id="store-map" aria-labelledby="map-title">
+            <h2 id="map-title">{t('mapTitle')}</h2>
+            <p className={styles.hint}>{t('selectStore')}</p>
+            <StoreMap />
+          </section>
+          <nav className={styles.directory} aria-labelledby="store-list-title">
+            <h2 id="store-list-title">{t('storeList')}</h2>
+            <ul>
+              {stores.map((store) => {
+                const logo = getThumbSrc(store.use_name, 'logo');
+                return (
+                  <li key={store.use_name}>
+                    <Link href={`/${store.use_name}`} prefetch={false} className={styles.storeLink}>
+                      {logo && <Image src={logo} alt="" width={42} height={42} className={styles.logo} />}
+                      <span>{store.true_name}</span>
+                      <HiOutlineArrowNarrowRight aria-hidden="true" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
         </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
-

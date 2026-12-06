@@ -7,7 +7,11 @@
   "home": {
     "title": "「食品」を立体で",
     "description": "飲食店のメニューを立体で表示し、よりクリアな世界を目指します。",
-    "selectStore": "気になるお店をクリックしてください。"
+    "mapTitle": "店舗マップ",
+    "selectStore": "地図の店名を選ぶと、そのお店のメニューに入れます。",
+    "storeList": "店舗一覧",
+    "mapAttribution": "国土地理院",
+    "mapUnavailable": "背景地図を表示できません。店舗一覧からもお店を選べます。"
   },
   "tutorial": {
     "title": "ビューアー操作ガイド",
@@ -43,6 +47,8 @@
     "instruction": "スマホを目の高さで持ち\n上下左右に動かして平面を\nスキャンしてください"
   },
   "startPanel": {
+    "viewerUnavailable": "このブラウザーでは3D表示を開始できませんでした。メニューから料理の写真と詳細をご覧ください。",
+    "backToMap": "地図へ戻る",
     "message": "商品を立体的に表示し\nミスマッチの解消を目指します",
     "startButton": "商品の立体表示を開始",
     "loading": "3D空間準備中"

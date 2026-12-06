@@ -5,7 +5,7 @@ import { loadModel } from "@/features/ARjs/ThreeLoad";
 import { handleClick } from "@/features/ARjs/ThreeClick";
 import ARHelper from "@/components/AR/ARHelper";
 import { useRouter } from "next/navigation";
-import { catchParentPathName, catchLocale } from '@/lib/catchPathname';
+import { useStoreRoute } from '@/lib/useStoreRoute';
 
 import type { StoreInfo, ModelDisplaySettings } from "@/data/types";
 
@@ -28,8 +28,7 @@ type ThreeMainProps = {
 
 export default function ThreeMain({ setChangeModel, onCameraReady, onGuideDismiss, onInitialModelLoaded, onLoadingChange, onLoadingProgress, storeInfo, currentModelId }: ThreeMainProps) {
     const router = useRouter();
-    const nowStore = catchParentPathName();
-    const locale = catchLocale();
+    const { store: nowStore, locale } = useStoreRoute();
     const containerRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const nowModelRef = useRef<THREE.Group | null>(null);

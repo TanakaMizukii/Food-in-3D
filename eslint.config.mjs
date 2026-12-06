@@ -1,7 +1,6 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
-import next from "@next/eslint-plugin-next";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -9,9 +8,6 @@ const eslintConfig = defineConfig([
 
   // ★ ここで Next.js ルールを上書きしimgに対しての警告を無効化
   {
-    plugins: {
-      "@next/next": next,
-    },
     rules: {
       "@next/next/no-img-element": "off",
     },
@@ -24,6 +20,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "public/8thWallAR/**",
+    "public/alvaAR/**",
+    "public/basis/**",
+    "src/features/AlvaAR/assets/**",
   ]),
 ]);
 

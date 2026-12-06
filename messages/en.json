@@ -7,7 +7,11 @@
   "home": {
     "title": "Food in 3D",
     "description": "View restaurant menus in 3D for a clearer dining experience.",
-    "selectStore": "Click on a restaurant to explore."
+    "mapTitle": "Restaurant map",
+    "selectStore": "Select a restaurant on the map to explore its menu.",
+    "storeList": "Restaurants",
+    "mapAttribution": "GSI Japan",
+    "mapUnavailable": "The background map is unavailable. You can also choose a restaurant from the list."
   },
   "tutorial": {
     "title": "Viewer Guide",
@@ -43,6 +47,8 @@
     "instruction": "Hold your phone at eye level\nand move it around to\nscan the surface"
   },
   "startPanel": {
+    "viewerUnavailable": "The 3D view could not start in this browser. Open the menu to see dish photos and details.",
+    "backToMap": "Back to map",
     "message": "View products in 3D\nto reduce order mismatches",
     "startButton": "Start 3D View",
     "loading": "Preparing 3D space"
