@@ -3,14 +3,13 @@
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { HiOutlineArrowNarrowRight, HiOutlineMenuAlt2 } from 'react-icons/hi';
+import { HiOutlineArrowNarrowRight, HiOutlineChevronUp, HiOutlineMap, HiOutlineMenuAlt2 } from 'react-icons/hi';
 import LanguageSelector from '@/components/Common/LanguageSelector';
 import stores from '@/data/storeInfo';
 import { Link } from '@/i18n/navigation';
 import { getThumbSrc } from '@/lib/thumbSrc';
 import styles from './home.module.css';
 
-// Leaflet measures the browser viewport and needs a real DOM.
 const StoreMap = dynamic(() => import('@/components/StoreMap/StoreMap'), { ssr: false });
 
 export default function Home() {
@@ -21,13 +20,25 @@ export default function Home() {
       <StoreMap />
       <header className={styles.header}>
         <div className={styles.heading}>
-          <h1>{t('mapTitle')}</h1>
-          <p>{t('selectStore')}</p>
+          <HiOutlineMap className={styles.mapIcon} aria-hidden="true" />
+          <div>
+            <h1>{t('mapTitle')}</h1>
+            <p>{t('selectStore')}</p>
+          </div>
         </div>
         <div className={styles.language}><LanguageSelector /></div>
       </header>
-      <details className={styles.directory}>
-        <summary><HiOutlineMenuAlt2 aria-hidden="true" />{t('storeList')}</summary>
+      <details className={styles.directory} onKeyDown={event => {
+        if (event.key === 'Escape' && event.currentTarget.open) {
+          event.currentTarget.open = false;
+          event.currentTarget.querySelector('summary')?.focus();
+        }
+      }}>
+        <summary>
+          <HiOutlineMenuAlt2 aria-hidden="true" />
+          {t('storeList')}
+          <HiOutlineChevronUp className={styles.chevron} aria-hidden="true" />
+        </summary>
         <nav aria-label={t('storeList')}>
           <ul>
             {stores.map((store) => {
