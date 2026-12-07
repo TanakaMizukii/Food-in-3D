@@ -5,6 +5,8 @@
     "close": "닫기"
   },
   "home": {
+    "mode3d": "3D 보기",
+    "flatMap": "2D 지도 표시 중",
     "title": "음식을 3D로",
     "description": "레스토랑 메뉴를 3D로 표시하여 더 명확한 식사 경험을 제공합니다.",
     "mapTitle": "음식점 지도",

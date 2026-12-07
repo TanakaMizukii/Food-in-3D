@@ -5,6 +5,8 @@
     "close": "Close"
   },
   "home": {
+    "mode3d": "3D view",
+    "flatMap": "Showing the 2D map",
     "title": "Food in 3D",
     "description": "View restaurant menus in 3D for a clearer dining experience.",
     "mapTitle": "Restaurant map",

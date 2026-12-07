@@ -2,6 +2,18 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+### 店舗地図の設定
+
+Mapbox Standard の立体建物を表示するには、[Mapbox のアクセストークン管理画面](https://account.mapbox.com/access-tokens/)で公開トークン（`pk.` で始まるもの）を用意し、プロジェクト直下の `.env.local` に設定します。
+
+```dotenv
+NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN=ここに公開トークンを入力
+```
+
+設定後は開発サーバーを再起動してください。静的サイトを公開する場合は、ビルド環境にも同じ変数を設定して `npm run build` を実行します。URL 制限を設けているトークンでは、開発用と公開先のオリジンを許可してください。
+
+地図上の「3D」で街並みを立体表示できます。トークンが未設定の場合や WebGL を使えない端末では、国土地理院の平面地図から店舗を選べます。
+
 First, run the development server:
 
 ```bash

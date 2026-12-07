@@ -5,6 +5,8 @@
     "close": "关闭"
   },
   "home": {
+    "mode3d": "3D 视图",
+    "flatMap": "正在显示 2D 地图",
     "title": "食品3D展示",
     "description": "以3D形式展示餐厅菜单，带来更清晰的用餐体验。",
     "mapTitle": "餐厅地图",
