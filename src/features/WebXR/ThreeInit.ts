@@ -8,7 +8,6 @@ import { HDRLoader } from 'three/examples/jsm/Addons.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { LightSettings } from '../../data/types';
 
-await MeshoptDecoder.ready;
 
 export type ThreeCtx = {
     renderer: THREE.WebGLRenderer;

@@ -11,7 +11,6 @@ import { HDRLoader } from 'three/examples/jsm/Addons.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { LightSettings } from '../../data/types';
 
-await MeshoptDecoder.ready;
 
 /** AlvaAR用のThree.jsコンテキスト型 */
 export type ThreeCtx = {

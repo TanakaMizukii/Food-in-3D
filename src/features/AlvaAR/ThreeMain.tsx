@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import styled from "styled-components"
-import { useEffect, useEffectEvent, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback } from 'react';
 import { initThree, attachResizeHandlers } from '@/features/AlvaAR/ThreeInit';
 import { loadModel, disposeModel } from '@/features/AlvaAR/ThreeLoad';
 import { handleClick } from '@/features/AlvaAR/ThreeClick';
@@ -59,9 +59,6 @@ export default function ThreeMain({
     const reticleShowTimeRef = useRef<number | null>(null);
 
     const onLoadingProgressRef = useRef(onLoadingProgress);
-    const notifyCameraReady = useEffectEvent(onCameraReady);
-    const notifyPlaneDetected = useEffectEvent(onPlaneDetected);
-    const notifyInitialModelLoaded = useEffectEvent(onInitialModelLoaded);
     useEffect(() => { onLoadingProgressRef.current = onLoadingProgress; }, [onLoadingProgress]);
 
     const storeDisplaySettings = storeInfo?.firstEnvironment?.modelDisplaySettings;
@@ -143,7 +140,7 @@ export default function ThreeMain({
             // リサイズ
             detachResize = attachResizeHandlers(threeContext, container);
 
-            notifyCameraReady();
+            onCameraReady();
 
             // 3. AlvaAR WASM初期化
             const alva = await loadAlvaAR(canvasWidth, canvasHeight);
@@ -253,7 +250,7 @@ export default function ThreeMain({
 
                             if (!planeDetectedOnce) {
                                 planeDetectedOnce = true;
-                                notifyPlaneDetected();
+                                onPlaneDetected();
                             }
                         }
 
@@ -294,7 +291,7 @@ export default function ThreeMain({
                                 modelPrice: defaultModel.price,
                                 displaySettings: firstEnv?.modelDisplaySettings,
                             }, threeContext, reticle as THREE.Mesh, onLoadingProgressRef.current).then(() => {
-                                if (active) notifyInitialModelLoaded();
+                                if (active) onInitialModelLoaded();
                             });
                         }
                         viewNumRef.current = 1;
@@ -329,7 +326,7 @@ export default function ThreeMain({
                 threeContext.dispose();
             }
         };
-    }, [storeInfo]);
+    }, [storeInfo, onCameraReady, onPlaneDetected, onInitialModelLoaded]);
 
     const handleExit = () => {
         const modelParam = currentModelId !== undefined ? `?model=${currentModelId}` : '';

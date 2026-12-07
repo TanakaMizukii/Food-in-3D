@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { initThree, attachResizeHandlers, startARSession } from "@/features/WebXR/ThreeInit";
 import { loadModel, disposeModel } from "@/features/WebXR/ThreeLoad";
 import { handleClick } from "@/features/WebXR/ThreeClick";
@@ -32,8 +32,10 @@ export default function ThreeMain({ setChangeModel, startAR, onSessionEnd, onSes
     const reticleShowTimeRef = useRef<DOMHighResTimeStamp | null>(null);
     const viewNumRef = useRef<number>(0);
     const reset = useRef(false);
-    const notifySessionEnd = useEffectEvent(onSessionEnd);
-    const notifySessionReset = useEffectEvent(onSessionReset);
+    const sessionEvents = useRef({ onSessionEnd, onSessionReset });
+    useEffect(() => {
+        sessionEvents.current = { onSessionEnd, onSessionReset };
+    }, [onSessionEnd, onSessionReset]);
 
     // 店舗のmodelDisplaySettingsを取得
     const storeDisplaySettings = storeInfo?.firstEnvironment?.modelDisplaySettings;
@@ -128,10 +130,10 @@ export default function ThreeMain({ setChangeModel, startAR, onSessionEnd, onSes
             if (!active) return;
             if (reset.current) {
                 handleSessionResetCleanup(ctx, reticleShowTimeRef, viewNumRef);
-                notifySessionReset();
+                sessionEvents.current.onSessionReset();
             } else {
                 handleSessionEndCleanup(ctx, reticleShowTimeRef, viewNumRef);
-                notifySessionEnd();
+                sessionEvents.current.onSessionEnd();
             }
         };
 
@@ -139,7 +141,7 @@ export default function ThreeMain({ setChangeModel, startAR, onSessionEnd, onSes
             try {
                 const session = await startARSession();
                 if (!session) {
-                    if (active) notifySessionReset();
+                    if (active) sessionEvents.current.onSessionReset();
                     return;
                 }
                 if (!active) {
@@ -170,7 +172,7 @@ export default function ThreeMain({ setChangeModel, startAR, onSessionEnd, onSes
                         reset.current = true;
                         await ctx.currentSession.end();
                     } else {
-                        notifySessionReset();
+                        sessionEvents.current.onSessionReset();
                     }
                 }
             }

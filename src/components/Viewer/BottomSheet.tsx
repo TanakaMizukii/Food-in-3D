@@ -55,7 +55,6 @@ export default function BottomSheet({ currentProduct, size, setSize }: BottomPro
                         </button>
                     </h2>
                     <div className="sheet-expanded-content" id={detailId} hidden={!expanded}>
-                        {expanded && <>
                         <div className="sheet-price">¥{currentProduct.price.toLocaleString()}</div>
                         <p className="sheet-description">{currentProduct.description}</p>
 
@@ -101,9 +100,8 @@ export default function BottomSheet({ currentProduct, size, setSize }: BottomPro
                         </div>
 
                         <div className="sheet-image-wrapper">
-                            <img src={currentProduct.image} alt={currentProduct.name} className="sheet-image" />
+                            {expanded && <img src={currentProduct.image} alt={currentProduct.name} className="sheet-image" />}
                         </div>
-                        </>}
                     </div>
                 </div>
             </div>
@@ -192,6 +190,7 @@ const Sheet = styled.div`
     }
 
     .peek .sheet-scroll { overflow: hidden; }
+    .peek .sheet-title { margin-bottom: 0; }
     .sheet-title {
         margin: 0 0 16px;
         font-size: var(--sheet-title-size);
