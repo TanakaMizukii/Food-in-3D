@@ -10,6 +10,10 @@
     "mapTitle": "Restaurant map",
     "selectStore": "Select a restaurant on the map to explore its menu.",
     "storeList": "Restaurants",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "showAllStores": "Show all restaurants",
+    "mapKeyboard": "Use the arrow keys to move the map and plus or minus to zoom.",
     "mapAttribution": "GSI Japan",
     "mapUnavailable": "The background map is unavailable. You can also choose a restaurant from the list."
   },

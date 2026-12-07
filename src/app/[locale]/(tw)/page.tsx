@@ -1,54 +1,50 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { HiOutlineArrowNarrowRight } from 'react-icons/hi';
+import { HiOutlineArrowNarrowRight, HiOutlineMenuAlt2 } from 'react-icons/hi';
 import LanguageSelector from '@/components/Common/LanguageSelector';
-import StoreMap from '@/components/StoreMap/StoreMap';
 import stores from '@/data/storeInfo';
 import { Link } from '@/i18n/navigation';
 import { getThumbSrc } from '@/lib/thumbSrc';
 import styles from './home.module.css';
 
+// Leaflet measures the browser viewport and needs a real DOM.
+const StoreMap = dynamic(() => import('@/components/StoreMap/StoreMap'), { ssr: false });
+
 export default function Home() {
   const t = useTranslations('home');
 
   return (
-    <main className={styles.home}>
-      <div className={styles.content}>
-        <header className={styles.header}>
-          <div>
-            <h1>{t('title')}</h1>
-            <p>{t('description')}</p>
-          </div>
-          <LanguageSelector />
-        </header>
-
-        <div className={styles.explore}>
-          <section id="store-map" aria-labelledby="map-title">
-            <h2 id="map-title">{t('mapTitle')}</h2>
-            <p className={styles.hint}>{t('selectStore')}</p>
-            <StoreMap />
-          </section>
-          <nav className={styles.directory} aria-labelledby="store-list-title">
-            <h2 id="store-list-title">{t('storeList')}</h2>
-            <ul>
-              {stores.map((store) => {
-                const logo = getThumbSrc(store.use_name, 'logo');
-                return (
-                  <li key={store.use_name}>
-                    <Link href={`/${store.use_name}`} prefetch={false} className={styles.storeLink}>
-                      {logo && <Image src={logo} alt="" width={42} height={42} className={styles.logo} />}
-                      <span>{store.true_name}</span>
-                      <HiOutlineArrowNarrowRight aria-hidden="true" />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
+    <main id="store-map" className={styles.home}>
+      <StoreMap />
+      <header className={styles.header}>
+        <div className={styles.heading}>
+          <h1>{t('mapTitle')}</h1>
+          <p>{t('selectStore')}</p>
         </div>
-      </div>
+        <div className={styles.language}><LanguageSelector /></div>
+      </header>
+      <details className={styles.directory}>
+        <summary><HiOutlineMenuAlt2 aria-hidden="true" />{t('storeList')}</summary>
+        <nav aria-label={t('storeList')}>
+          <ul>
+            {stores.map((store) => {
+              const logo = getThumbSrc(store.use_name, 'logo');
+              return (
+                <li key={store.use_name}>
+                  <Link href={`/${store.use_name}`} prefetch={false} className={styles.storeLink}>
+                    {logo && <Image src={logo} alt="" width={36} height={36} className={styles.logo} />}
+                    <span>{store.true_name}</span>
+                    <HiOutlineArrowNarrowRight aria-hidden="true" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </details>
     </main>
   );
 }

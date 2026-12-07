@@ -10,6 +10,10 @@
     "mapTitle": "음식점 지도",
     "selectStore": "지도에서 음식점 이름을 선택하면 메뉴를 볼 수 있습니다.",
     "storeList": "음식점 목록",
+    "zoomIn": "지도 확대",
+    "zoomOut": "지도 축소",
+    "showAllStores": "모든 음식점 보기",
+    "mapKeyboard": "방향키로 지도를 이동하고 더하기와 빼기 키로 확대하거나 축소할 수 있습니다.",
     "mapAttribution": "일본 국토지리원",
     "mapUnavailable": "배경 지도를 불러올 수 없습니다. 목록에서도 음식점을 선택할 수 있습니다."
   },
