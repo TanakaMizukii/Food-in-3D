@@ -27,6 +27,10 @@ function validCamera(value: unknown): value is Camera {
 }
 
 const bounds = storeLocations.reduce((box, store) => box.extend([store.longitude, store.latitude]), new mapboxgl.LngLatBounds());
+const tilt = { zoom: 16.5, pitch: 55, bearing: -18 };
+const firstStore = storeLocations.find(store => store.slug === 'denden') ?? storeLocations[0];
+// Without a saved view, the map opens in 3D on でんでん.
+const firstCamera: Camera | undefined = firstStore && { center: [firstStore.longitude, firstStore.latitude], ...tilt };
 
 function showStores(map: mapboxgl.Map) {
   if (bounds.isEmpty()) return;
@@ -59,21 +63,22 @@ export default function MapboxStoreMap({ token, onUnavailable }: {
       flat.current = validCamera(view?.flat) ? view.flat : null;
     } catch { /* Storage is optional. */ }
 
+    const initial = saved ?? firstCamera;
     let map: mapboxgl.Map;
     try {
       map = new mapboxgl.Map({
         container: container.current, accessToken: token, style: 'mapbox://styles/mapbox/standard',
-        config: { basemap: { theme: 'faded', lightPreset: 'day', showPointOfInterestLabels: false, show3dObjects: (saved?.pitch ?? 0) > 0 } },
+        config: { basemap: { theme: 'faded', lightPreset: 'day', showPointOfInterestLabels: false, show3dObjects: (initial?.pitch ?? 0) > 0 } },
         language: locale === 'zh' ? 'zh-Hans' : locale, projection: 'mercator',
         center: bounds.isEmpty() ? [137.97, 36.24] : bounds.getCenter(), zoom: 13,
-        minZoom, maxZoom, maxPitch: 65, ...saved,
+        minZoom, maxZoom, maxPitch: 65, ...initial,
       });
     } catch {
       onUnavailable(true);
       return;
     }
     mapRef.current = map;
-    if (!saved) showStores(map);
+    if (!initial) showStores(map);
     const labels = storeLocations.map(store => {
       const label = createStoreLabel(store, locale);
       const el = document.createElement('div');
@@ -92,7 +97,7 @@ export default function MapboxStoreMap({ token, onUnavailable }: {
       placeStoreLabels(labels, map.getContainer().clientWidth, s => map.project([s.longitude, s.latitude]));
     }
     let styleReady = false;
-    let objectsVisible = (saved?.pitch ?? 0) > 0;
+    let objectsVisible = (initial?.pitch ?? 0) > 0;
     function saveView() {
       const camera = getCamera(map);
       const isTilted = camera.pitch > 0.5;
@@ -148,7 +153,7 @@ export default function MapboxStoreMap({ token, onUnavailable }: {
         const nearest = storeLocations.reduce((best, s) => distance(s) < distance(best) ? s : best);
         center = [nearest.longitude, nearest.latitude];
       }
-      map.easeTo({ center, zoom: Math.max(camera.zoom, 16.5), pitch: 55, bearing: camera.bearing || -18, duration });
+      map.easeTo({ center, zoom: Math.max(camera.zoom, tilt.zoom), pitch: tilt.pitch, bearing: camera.bearing || tilt.bearing, duration });
     }
   }
 
